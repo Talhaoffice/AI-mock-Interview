@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import { fetchQuestions, createQuestion, updateQuestion, deleteQuestion } from "../services/api";
+import { Badge, Button, Card } from "../components/UI";
 
 function Admin() {
   const [question, setQuestion] = useState("");
@@ -90,147 +91,14 @@ function Admin() {
     return matchesSearch && matchesSkill;
   });
 
-  return (
-    <>
-      <Navbar />
-
-      <main style={{ maxWidth: "1000px", margin: "40px auto", padding: "0 20px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <div>
-            <h1 style={{ fontSize: "1.8rem", fontWeight: "800" }}>Admin Question Management</h1>
-            <p style={{ color: "#94a3b8" }}>Create, update, and manage technical interview prompts</p>
-          </div>
-          <span className="badge badge-purple">{questions.length} Questions in Bank</span>
-        </div>
-
-        {/* Feedback messages */}
-        {error && (
-          <div style={{ padding: "12px 16px", background: "rgba(244, 63, 94, 0.15)", border: "1px solid rgba(244, 63, 94, 0.3)", borderRadius: "8px", color: "#fb7185", marginBottom: "20px" }}>
-            {error}
-          </div>
-        )}
-        {success && (
-          <div style={{ padding: "12px 16px", background: "rgba(16, 185, 129, 0.15)", border: "1px solid rgba(16, 185, 129, 0.3)", borderRadius: "8px", color: "#34d399", marginBottom: "20px" }}>
-            {success}
-          </div>
-        )}
-
-        {/* Add / Edit Form */}
-        <div className="glass-card" style={{ padding: "30px", marginBottom: "40px" }}>
-          <h2 style={{ fontSize: "1.2rem", fontWeight: "700", marginBottom: "16px" }}>
-            {editId ? "✏️ Edit Question" : "➕ Add New Interview Question"}
-          </h2>
-
-          <form onSubmit={saveQuestion} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div>
-              <label style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: "600", marginBottom: "6px", display: "block" }}>
-                INTERVIEW QUESTION PROMPT
-              </label>
-              <textarea
-                rows="3"
-                placeholder="e.g. Explain how React reconciliation and the Virtual DOM operate."
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "16px", alignItems: "flex-end" }}>
-              <div>
-                <label style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: "600", marginBottom: "6px", display: "block" }}>
-                  PRIMARY SKILL / DOMAIN
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. React, JavaScript, PHP, Laravel, SQL"
-                  value={skill}
-                  onChange={(e) => setSkill(e.target.value)}
-                />
-              </div>
-
-              <div style={{ display: "flex", gap: "10px" }}>
-                {editId && (
-                  <button type="button" className="btn-secondary" onClick={cancelEdit}>
-                    Cancel
-                  </button>
-                )}
-                <button type="submit" className="btn-primary">
-                  {editId ? "Update Question" : "Add to Question Bank"}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        {/* Question Bank Explorer */}
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "14px" }}>
-            <h2 style={{ fontSize: "1.3rem", fontWeight: "700" }}>Active Question Bank</h2>
-
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <input
-                type="text"
-                placeholder="Search questions..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ width: "220px", padding: "8px 12px", fontSize: "0.85rem" }}
-              />
-
-              <select
-                value={selectedSkill}
-                onChange={(e) => setSelectedSkill(e.target.value)}
-                style={{ width: "160px", padding: "8px 12px", fontSize: "0.85rem" }}
-              >
-                <option value="all">All Skills</option>
-                {skillsList.map((s, idx) => (
-                  <option key={idx} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {loading ? (
-            <p style={{ color: "#94a3b8", textAlign: "center", padding: "30px" }}>Refreshing question bank...</p>
-          ) : filteredQuestions.length === 0 ? (
-            <div className="glass-card" style={{ padding: "40px", textAlign: "center" }}>
-              <p style={{ color: "#94a3b8" }}>No matching questions found.</p>
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {filteredQuestions.map((q) => (
-                <div
-                  key={q.id}
-                  className="glass-card"
-                  style={{
-                    padding: "20px 24px",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "20px",
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div style={{ marginBottom: "6px" }}>
-                      <span className="badge badge-cyan">{q.skill}</span>
-                    </div>
-                    <p style={{ fontSize: "1rem", color: "#f8fafc", lineHeight: "1.4" }}>{q.question}</p>
-                  </div>
-
-                  <div style={{ display: "flex", gap: "8px", flexShrink: 0 }}>
-                    <button className="btn-secondary" style={{ padding: "6px 14px", fontSize: "0.85rem" }} onClick={() => handleEdit(q)}>
-                      Edit
-                    </button>
-                    <button className="btn-danger" style={{ padding: "6px 14px", fontSize: "0.85rem" }} onClick={() => handleDelete(q.id)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
-    </>
-  );
+  return <><Navbar/><main className="admin-page page-enter">
+    <header className="admin-heading"><div><h1>Question bank</h1><p>Edit the prompts used in practice rounds.</p></div><div className="bank-count"><strong>{questions.length}</strong><span>questions</span></div></header>
+    {error && <p role="alert" className="form-error">{error}</p>}{success && <p role="status" className="form-success">{success}</p>}
+    <Card className="question-editor"><h2>{editId ? "Edit question" : "Add a question"}</h2><form onSubmit={saveQuestion} className="editor-form"><label>Question prompt<textarea rows="3" placeholder="Write a clear technical interview question" value={question} onChange={(event) => setQuestion(event.target.value)}/></label><div className="editor-row"><label>Skill or domain<input type="text" placeholder="React, SQL, API design…" value={skill} onChange={(event) => setSkill(event.target.value)}/></label><div className="editor-actions">{editId && <Button variant="quiet" onClick={cancelEdit}>Cancel</Button>}<Button type="submit" arrow>{editId ? "Save changes" : "Add question"}</Button></div></div></form></Card>
+    <section className="bank-section"><header className="bank-toolbar"><div><h2>All questions</h2><p>Search the bank or filter by skill.</p></div><div className="bank-filters"><input type="search" aria-label="Search questions" placeholder="Search questions" value={search} onChange={(event) => setSearch(event.target.value)}/><select aria-label="Filter by skill" value={selectedSkill} onChange={(event) => setSelectedSkill(event.target.value)}><option value="all">All skills</option>{skillsList.map((item) => <option key={item} value={item}>{item}</option>)}</select></div></header>
+      {loading ? <div className="loading-state">Loading question bank…</div> : filteredQuestions.length === 0 ? <div className="empty-state"><h3>No questions found</h3><p>Try another search or add a prompt to the bank.</p></div> : <div className="question-list">{filteredQuestions.map((item) => <article className="question-row" key={item.id}><div><Badge>{item.skill}</Badge><p>{item.question}</p></div><div className="row-actions"><Button variant="quiet" onClick={() => handleEdit(item)}>Edit</Button><Button variant="danger" onClick={() => handleDelete(item.id)}>Delete</Button></div></article>)}</div>}
+    </section>
+  </main></>;
 }
 
 export default Admin;

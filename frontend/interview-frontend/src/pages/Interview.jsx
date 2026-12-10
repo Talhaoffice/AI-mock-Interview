@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { fetchQuestions, submitAnswer, saveAttempt, startAttempt } from "../services/api";
+import { Button, Card, ProgressBar } from "../components/UI";
 
 function Interview() {
   const navigate = useNavigate();
@@ -132,112 +133,24 @@ function Interview() {
   }, [current, questions.length, loading, handleAnswerSubmit]);
 
   if (loading) {
-    return (
-      <>
-        <Navbar />
-        <div style={{ padding: "80px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "16px" }}>⏳</div>
-          <h2 style={{ fontSize: "1.4rem", fontWeight: "700" }}>Loading Interview Questions...</h2>
-          <p style={{ color: "#94a3b8", marginTop: "8px" }}>Connecting to AI Interview Engine</p>
-        </div>
-      </>
-    );
+    return <><Navbar/><main className="interview-state page-enter"><h1>Loading questions</h1><p>Getting your practice round ready…</p><span className="loading-rule"/></main></>;
   }
 
   if (error) {
-    return (
-      <>
-        <Navbar />
-        <div style={{ maxWidth: "600px", margin: "60px auto", padding: "30px", textAlign: "center" }} className="glass-card">
-          <div style={{ fontSize: "2.5rem", marginBottom: "16px" }}>⚠️</div>
-          <h2 style={{ fontSize: "1.3rem", color: "#fb7185", marginBottom: "12px" }}>Interview Setup Notice</h2>
-          <p style={{ color: "#cbd5e1", marginBottom: "24px" }}>{error}</p>
-          <button className="btn-primary" onClick={() => navigate("/dashboard")}>
-            Return to Dashboard
-          </button>
-        </div>
-      </>
-    );
+    return <><Navbar/><main className="interview-state page-enter"><h1>Could not start this round</h1><p>{error}</p><Button onClick={() => navigate("/dashboard")}>Return to overview</Button></main></>;
   }
 
   const currentQ = questions[current];
-  const progressPercent = ((current + 1) / questions.length) * 100;
-  const timerColor = timeLeft > 10 ? "#06b6d4" : timeLeft > 5 ? "#f59e0b" : "#f43f5e";
+  const urgent = timeLeft <= 5;
 
   return (
     <>
       <Navbar />
 
-      <main style={{ maxWidth: "800px", margin: "40px auto", padding: "0 20px" }}>
-        {/* Progress Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span className="badge badge-purple">{currentQ.skill || "Technical"}</span>
-            <span style={{ color: "#94a3b8", fontSize: "0.9rem", fontWeight: "600" }}>
-              Question {current + 1} of {questions.length}
-            </span>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "1.1rem" }}>⏱️</span>
-            <span style={{ fontWeight: "800", fontSize: "1.1rem", color: timerColor }}>
-              {timeLeft}s
-            </span>
-          </div>
-        </div>
-
-        {/* Timer Bar */}
-        <div className="timer-container">
-          <div
-            className="timer-bar"
-            style={{
-              width: `${(timeLeft / 30) * 100}%`,
-              backgroundColor: timerColor,
-            }}
-          />
-        </div>
-
-        {/* Question Card */}
-        <div className="glass-card" style={{ padding: "36px", marginTop: "24px" }}>
-          <h2 style={{ fontSize: "1.35rem", lineHeight: "1.5", color: "#f8fafc", marginBottom: "24px" }}>
-            {currentQ.question}
-          </h2>
-
-          <div style={{ textAlign: "left" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-              <label style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: "600" }}>
-                YOUR TECHNICAL RESPONSE
-              </label>
-              <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                {answer.length} characters
-              </span>
-            </div>
-
-            <textarea
-              rows="6"
-              placeholder="Explain your approach, key terminology, and implementation considerations..."
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              disabled={submitting}
-              style={{ resize: "vertical", minHeight: "130px" }}
-            />
-          </div>
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "24px", flexWrap: "wrap", gap: "14px" }}>
-            <span style={{ fontSize: "0.85rem", color: "#64748b" }}>
-              Tip: The question automatically submits when the timer reaches 0.
-            </span>
-
-            <button
-              className="btn-primary"
-              onClick={handleAnswerSubmit}
-              disabled={submitting}
-              style={{ minWidth: "160px" }}
-            >
-              {submitting ? "Evaluating..." : current + 1 === questions.length ? "Finish & View Results 🏆" : "Submit & Next →"}
-            </button>
-          </div>
-        </div>
+      <main className="interview-page page-enter">
+        <header className="interview-heading"><h1>Question {current + 1} <span>of {questions.length}</span></h1><div className={`timer-ring${urgent ? " is-urgent" : ""}`} style={{ "--timer-progress": `${(timeLeft / 30) * 100}%` }} role="timer" aria-label={`${timeLeft} seconds remaining`} aria-live={urgent ? "assertive" : "off"}><div><strong>{String(timeLeft).padStart(2, "0")}</strong><span>sec</span></div></div></header>
+        <ProgressBar value={current + 1} max={questions.length} segments={questions.length} label={`Question ${current + 1} of ${questions.length}`} className="question-progress"/>
+        <Card key={current} className="question-panel question-enter"><div className="question-meta"><span className="skill-marker">{currentQ.skill || "Technical"}</span><span>Answer in your own words</span></div><h2>{currentQ.question}</h2><label className="response-label" htmlFor="candidate-answer">Your response <span>{answer.length} characters</span></label><textarea id="candidate-answer" rows="7" placeholder="Write a clear explanation. Include the technical details that matter…" value={answer} onChange={(event) => setAnswer(event.target.value)} disabled={submitting}/><div className="interview-footer"><p>The answer submits automatically when time runs out.</p><Button arrow onClick={handleAnswerSubmit} disabled={submitting}>{submitting ? "Scoring response…" : current + 1 === questions.length ? "Finish round" : "Submit answer"}</Button></div></Card>
       </main>
     </>
   );

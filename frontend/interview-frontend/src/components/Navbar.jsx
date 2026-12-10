@@ -1,62 +1,36 @@
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useTheme } from "./ThemeProvider";
 
 function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { theme, toggleTheme } = useTheme();
   const role = localStorage.getItem("role") || "Guest";
-
+  const admin = role === "admin";
   const logout = () => {
-    localStorage.clear();
+    ["token", "role", "candidateName", "lastAttemptId", "finalScore"].forEach((key) => localStorage.removeItem(key));
     navigate("/");
   };
+  const links = [
+    { to: "/dashboard", label: "Overview", icon: "⌂" },
+    { to: "/interview", label: "Practice", icon: "↗" },
+    ...(admin ? [{ to: "/admin", label: "Question bank", icon: "▤" }, { to: "/research", label: "Scoring runs", icon: "◷" }, { to: "/research/analysis", label: "Study analysis", icon: "▥" }] : []),
+  ];
 
-  const navLinkStyle = (path) => ({
-    color: location.pathname === path ? "#38bdf8" : "#94a3b8",
-    textDecoration: "none",
-    fontWeight: location.pathname === path ? "700" : "500",
-    fontSize: "0.95rem",
-    padding: "6px 12px",
-    borderRadius: "8px",
-    background: location.pathname === path ? "rgba(6, 182, 212, 0.1)" : "transparent",
-    transition: "all 0.2s ease",
-  });
-
-  return (
-    <nav className="navbar">
-      <div style={{ display: "flex", alignItems: "center", gap: "28px" }}>
-        <Link to="/dashboard" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ fontSize: "1.5rem" }}>🤖</span>
-          <span style={{ fontWeight: "800", fontSize: "1.2rem", letterSpacing: "-0.02em", color: "#f8fafc" }}>
-            AI Mock <span style={{ color: "#06b6d4" }}>Interview</span>
-          </span>
-        </Link>
-
-        <div style={{ display: "flex", gap: "8px" }}>
-          <Link to="/dashboard" style={navLinkStyle("/dashboard")}>
-            Dashboard
-          </Link>
-          <Link to="/interview" style={navLinkStyle("/interview")}>
-            Interview
-          </Link>
-          {role === "admin" && (
-            <Link to="/admin" style={navLinkStyle("/admin")}>
-              Admin Panel
-            </Link>
-          )}
-        </div>
+  return <>
+    <aside className="side-rail">
+      <Link to="/dashboard" className="brand-lockup" aria-label="AI Mock Interview home"><span className="brand-mark">AI</span><span className="brand-name">AI Mock Interview</span></Link>
+      <nav className="rail-nav" aria-label="Main navigation">
+        {links.map(({ to, label, icon }) => <NavLink key={to} to={to} end title={label} aria-label={label} className={({ isActive }) => `rail-link${isActive ? " active" : ""}`}><span className="rail-icon" aria-hidden="true">{icon}</span><span className="rail-text">{label}</span></NavLink>)}
+      </nav>
+      <div className="rail-bottom">
+        <div className="profile-chip"><span className="avatar-mark">{(localStorage.getItem("candidateName") || "C").slice(0, 1).toUpperCase()}</span><span className="profile-name">{localStorage.getItem("candidateName") || "Candidate"}</span></div>
+        <button className="rail-icon-button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}><span aria-hidden="true">{theme === "light" ? "☾" : "☼"}</span></button>
+        <button className="rail-icon-button signout-button" onClick={logout} aria-label="Sign out" title="Sign out"><span aria-hidden="true">↪</span></button>
       </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        <span className={`badge ${role === "admin" ? "badge-purple" : "badge-cyan"}`}>
-          Role: {role}
-        </span>
-
-        <button className="btn-secondary" style={{ padding: "6px 14px", fontSize: "0.85rem" }} onClick={logout}>
-          Sign Out
-        </button>
-      </div>
-    </nav>
-  );
+    </aside>
+    <header className="top-strip"><div className="breadcrumb">{links.find((item) => item.to === location.pathname)?.label || "Practice"}</div><div className="top-strip-meta"><span>{localStorage.getItem("candidateName") || "Candidate"}</span><span className="role-tag">{role}</span></div></header>
+  </>;
 }
 
 export default Navbar;

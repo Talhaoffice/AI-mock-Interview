@@ -1,0 +1,26 @@
+.research-shell { gap: 14px; }
+.research-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 6px; }
+.research-heading h1 { margin: 0; }
+.research-heading p { margin: 8px 0 0; font-size: 12px; }
+.research-card { padding: 20px; border-top: 1px solid var(--line) !important; }
+.research-card h2 { margin: 0 0 13px; font-size: 15px; }
+.research-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.research-grid label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.research-wide { grid-column: 1 / -1; }
+.research-inline { display: flex; align-items: center; gap: 7px; }
+.research-inline input { flex: 1; min-width: 0; }
+.research-check { display: flex !important; align-items: center; gap: 8px; }
+.research-check input { width: 15px; min-height: auto; }
+.research-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 13px; color: var(--muted); font-size: 11px; }
+.research-actions button, .research-inline button { white-space: nowrap; }
+.research-note { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.research-file { display: flex; align-items: center; gap: 9px; margin: 12px 0; color: var(--muted); cursor: pointer; font-size: 11px; }
+.research-file input { width: auto; min-height: 36px; }
+.research-preview { max-height: 330px; overflow: auto; margin-top: 12px; border: 1px solid var(--line); }
+.research-preview table { min-width: 820px; }
+.research-preview th { position: sticky; top: 0; z-index: 1; background: var(--surface-alt); }
+.research-progress { height: 4px; overflow: hidden; margin-top: 14px; background: var(--line); }
+.research-progress div { height: 100%; background: var(--accent); transition: width .2s ease; }
+.research-message { color: var(--danger); font-size: 11px; }
+.analysis-shell .analysis-intro > div > p { margin: 9px 0 0; }
+@media (max-width: 680px) { .research-grid { grid-template-columns: 1fr; } .research-inline { flex-wrap: wrap; } .research-inline input { flex-basis: 100%; } .research-card { padding: 17px; } .research-heading { align-items: flex-start; } }

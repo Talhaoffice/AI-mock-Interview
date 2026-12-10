@@ -1,254 +1,73 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bar } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
 import Navbar from "../components/Navbar";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { fetchResults } from "../services/api";
+import { useTheme } from "../components/ThemeProvider";
+import { Badge, Button, Card } from "../components/UI";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+function AnimatedScore({ value }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    let frame;
+    let start = null;
+    const duration = 900;
+    const tick = (time) => {
+      if (start == null) start = time;
+      const progress = Math.min(1, (time - start) / duration);
+      setDisplay(Math.round(value * (1 - (1 - progress) ** 3)));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{display}</>;
+}
 
 function Result() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const [resultData, setResultData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
-
   const attemptId = localStorage.getItem("lastAttemptId");
   const candidateName = localStorage.getItem("candidateName") || "Candidate";
 
   useEffect(() => {
-    const loadResults = async () => {
-      try {
-        setLoading(true);
-        const data = await fetchResults(attemptId);
-        setResultData(data);
-      } catch (err) {
-        console.error("Failed to load results:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadResults();
+    let active = true;
+    fetchResults(attemptId).then((data) => { if (active) setResultData(data); }).catch((error) => console.error("Failed to load results:", error)).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [attemptId]);
 
   const skillBreakdown = resultData?.skill_breakdown || [];
   const detailedAnswers = resultData?.detailed_answers || [];
-  const totalScore = resultData?.total_score || localStorage.getItem("finalScore") || 0;
-
-  // Chart config
-  const chartData = {
-    labels: skillBreakdown.map((s) => s.skill),
-    datasets: [
-      {
-        label: "Total Score by Skill",
-        data: skillBreakdown.map((s) => s.total_score),
-        backgroundColor: "rgba(6, 182, 212, 0.75)",
-        borderColor: "#06b6d4",
-        borderWidth: 1,
-        borderRadius: 6,
-      },
-    ],
-  };
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        labels: {
-          color: "#94a3b8",
-          font: { family: "'Plus Jakarta Sans', sans-serif" },
-        },
-      },
-    },
-    scales: {
-      x: {
-        ticks: { color: "#94a3b8" },
-        grid: { color: "rgba(255, 255, 255, 0.05)" },
-      },
-      y: {
-        beginAtZero: true,
-        ticks: { color: "#94a3b8" },
-        grid: { color: "rgba(255, 255, 255, 0.05)" },
-      },
-    },
-  };
-
-  const downloadPDF = () => {
+  const totalScore = resultData?.total_score ?? Number(localStorage.getItem("finalScore") || 0);
+  const downloadPDF = async () => {
     setDownloading(true);
-    const input = document.getElementById("result-card");
-
-    html2canvas(input, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#090d16",
-    })
-      .then((canvas) => {
-        const imgData = canvas.toDataURL("image/png");
-        const pdf = new jsPDF("p", "mm", "a4");
-        const pdfWidth = 210;
-        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-        pdf.save(`${candidateName.replace(/\s+/g, "_")}_Interview_Report.pdf`);
-      })
-      .catch((err) => console.error("PDF generation error:", err))
-      .finally(() => setDownloading(false));
+    try {
+      const canvas = await html2canvas(document.getElementById("result-card"), { scale: 2, useCORS: true, backgroundColor: theme === "dark" ? "#191b1d" : "#fffefa" });
+      const pdf = new jsPDF("p", "mm", "a4"); const width = 210; const height = canvas.height * width / canvas.width;
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, width, height); pdf.save(`${candidateName.replace(/\s+/g, "_")}_Interview_Report.pdf`);
+    } catch (error) { console.error("PDF generation error:", error); }
+    finally { setDownloading(false); }
   };
+  const tier = totalScore >= 40 ? "Strong performance" : totalScore >= 25 ? "Consistent progress" : totalScore >= 12 ? "Developing foundation" : "Keep practicing";
 
-  // Performance Evaluation Tier
-  const getPerformanceBadge = (score) => {
-    if (score >= 40) return { label: "Exceptional / Senior Ready", color: "badge-emerald" };
-    if (score >= 25) return { label: "Proficient / Mid-Level", color: "badge-cyan" };
-    if (score >= 12) return { label: "Promising / Junior Level", color: "badge-purple" };
-    return { label: "Foundational / Needs Practice", color: "badge-rose" };
-  };
+  if (loading) return <><Navbar/><main className="report-state page-enter"><h1>Gathering your report</h1><p>Loading scores and feedback…</p><span className="loading-rule"/></main></>;
+  if (!resultData || !detailedAnswers.length) return <><Navbar/><main className="report-state page-enter"><h1>No report yet</h1><p>Finish a practice round and your score breakdown will be ready here.</p><Button arrow onClick={() => navigate("/interview")}>Start a practice round</Button></main></>;
 
-  const tier = getPerformanceBadge(totalScore);
-
-  if (loading) {
-    return (
-      <>
-        <Navbar />
-        <div style={{ padding: "80px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: "2rem", marginBottom: "16px" }}>📊</div>
-          <h2>Compiling Interview Analytics...</h2>
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <Navbar />
-
-      <main style={{ maxWidth: "960px", margin: "40px auto", padding: "0 20px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "16px" }}>
-          <div>
-            <h1 style={{ fontSize: "1.8rem", fontWeight: "800", color: "#f8fafc" }}>
-              Interview Performance Report
-            </h1>
-            <p style={{ color: "#94a3b8", fontSize: "0.95rem" }}>
-              Detailed breakdown of candidate evaluation and AI remarks
-            </p>
-          </div>
-
-          <div style={{ display: "flex", gap: "12px" }}>
-            <button className="btn-secondary" onClick={() => navigate("/interview")}>
-              🔄 Retake Interview
-            </button>
-            <button className="btn-primary" onClick={downloadPDF} disabled={downloading}>
-              {downloading ? "Exporting PDF..." : "📥 Download Official PDF"}
-            </button>
-          </div>
-        </div>
-
-        {/* Exportable Container */}
-        <div id="result-card" className="glass-card" style={{ padding: "36px", background: "#0b1120" }}>
-          {/* Header Summary */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "24px", flexWrap: "wrap", gap: "20px" }}>
-            <div>
-              <p style={{ color: "#94a3b8", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                CANDIDATE NAME
-              </p>
-              <h2 style={{ fontSize: "1.5rem", fontWeight: "700", color: "#f8fafc" }}>
-                {candidateName}
-              </h2>
-              <div style={{ marginTop: "8px" }}>
-                <span className={`badge ${tier.color}`}>{tier.label}</span>
-              </div>
-            </div>
-
-            <div style={{ textAlign: "right" }}>
-              <p style={{ color: "#94a3b8", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                AGGREGATE SCORE
-              </p>
-              <h2 style={{ fontSize: "2.8rem", fontWeight: "800", color: "#06b6d4", lineHeight: "1" }}>
-                {totalScore}
-              </h2>
-            </div>
-          </div>
-
-          {/* Skill Analytics Chart */}
-          {skillBreakdown.length > 0 && (
-            <div style={{ marginTop: "32px", marginBottom: "32px" }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: "700", marginBottom: "16px", color: "#f8fafc" }}>
-                Domain Competency Breakdown
-              </h3>
-              <div style={{ height: "260px" }}>
-                <Bar data={chartData} options={chartOptions} />
-              </div>
-            </div>
-          )}
-
-          {/* Detailed Question Reviews */}
-          {detailedAnswers.length > 0 && (
-            <div style={{ marginTop: "32px" }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: "700", marginBottom: "16px", color: "#f8fafc" }}>
-                Question-by-Question Evaluation & AI Remarks
-              </h3>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                {detailedAnswers.map((item, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: "20px",
-                      borderRadius: "12px",
-                      background: "rgba(15, 23, 42, 0.7)",
-                      border: "1px solid rgba(255, 255, 255, 0.06)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
-                      <span className="badge badge-purple">{item.skill || "Technical"}</span>
-                      <span style={{ fontWeight: "700", color: "#06b6d4", fontSize: "0.95rem" }}>
-                        Score: {item.score} / 10
-                      </span>
-                    </div>
-
-                    <h4 style={{ fontSize: "1rem", fontWeight: "600", color: "#e2e8f0", marginTop: "10px" }}>
-                      Q{idx + 1}: {item.question}
-                    </h4>
-
-                    <div style={{ marginTop: "12px", padding: "12px", background: "rgba(0,0,0,0.25)", borderRadius: "8px" }}>
-                      <p style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: "600", marginBottom: "4px" }}>
-                        YOUR ANSWER:
-                      </p>
-                      <p style={{ fontSize: "0.9rem", color: "#cbd5e1", lineHeight: "1.4" }}>
-                        {item.answer || "No response provided."}
-                      </p>
-                    </div>
-
-                    {item.feedback && (
-                      <div style={{ marginTop: "12px", padding: "12px", background: "rgba(6, 182, 212, 0.08)", borderLeft: "3px solid #06b6d4", borderRadius: "0 8px 8px 0" }}>
-                        <p style={{ fontSize: "0.8rem", color: "#38bdf8", fontWeight: "700", marginBottom: "4px" }}>
-                          💡 AI EVALUATION REMARK:
-                        </p>
-                        <p style={{ fontSize: "0.85rem", color: "#e0f2fe", lineHeight: "1.4" }}>
-                          {item.feedback}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
-    </>
-  );
+  return <><Navbar/><main className="results-page page-enter">
+    <header className="results-heading"><div><h1>Your report</h1><p>{detailedAnswers.length} questions reviewed for {candidateName}.</p></div><div className="results-actions"><Button variant="quiet" onClick={() => navigate("/interview")}>Try another round</Button><Button arrow onClick={downloadPDF} disabled={downloading}>{downloading ? "Preparing PDF…" : "Download PDF report"}</Button></div></header>
+    <div id="result-card" className="results-content">
+      <Card className="results-summary"><div><p className="summary-meta">{tier}</p><h2>Interview score</h2><p className="summary-person">{candidateName} <span>·</span> {detailedAnswers.length} questions</p></div><div className="score-total"><strong><AnimatedScore value={Number(totalScore)}/></strong><span>total points</span></div></Card>
+      <div className="results-split">
+        <section className="results-breakdown"><div className="section-title"><div><h2>Skills</h2><p>Average score by domain</p></div></div><div className="domain-list">{skillBreakdown.map((skill, index) => <div className="domain-row" key={skill.skill} style={{ "--bar-delay": `${index * 60}ms` }}><div className="domain-label"><strong>{skill.skill}</strong><span>{skill.average} / 10 <i>· {skill.count} {skill.count === 1 ? "answer" : "answers"}</i></span></div><div className="domain-meter"><span style={{ width: `${Math.max(0, Math.min(Number(skill.average) * 10, 100))}%` }}/></div></div>)}</div></section>
+        <aside className="results-note"><p>Keep the parts that worked. Use the feedback to choose what to practice next.</p><Button variant="quiet" onClick={() => navigate("/interview")}>Practice again <span aria-hidden="true">→</span></Button></aside>
+      </div>
+      <section className="answer-review"><div className="section-title"><div><h2>Question breakdown</h2><p>Open an answer to read its feedback.</p></div><span className="answer-count">{detailedAnswers.length} responses</span></div><div className="answer-list">{detailedAnswers.map((item, index) => <details className="answer-item" key={item.answer_id || index} open={false}><summary><span className="answer-number">{String(index + 1).padStart(2, "0")}</span><span className="answer-question">{item.question}</span><Badge>{item.skill || "Technical"}</Badge><span className="answer-score">{item.score}<small> / 10</small></span><span className="accordion-arrow" aria-hidden="true">⌄</span></summary><div className="answer-detail"><div><span>Your answer</span><p>{item.answer || "No response provided."}</p></div>{item.feedback && <div className="answer-feedback"><span>Feedback</span><p>{item.feedback}</p></div>}</div></details>)}</div></section>
+    </div>
+  </main></>;
 }
 
 export default Result;

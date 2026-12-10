@@ -24,6 +24,9 @@ PROJECT_BUG_FIXES_AND_IMPROVEMENTS_REPORT.doc
 PROJECT_BUG_FIXES_AND_IMPROVEMENTS_REPORT.md
 
 # ---- Backend (Laravel) ----
+backend/node_modules/
+backend/package.json
+backend/package-lock.json
 backend/interview-backend/.env
 backend/interview-backend/.env.backup
 backend/interview-backend/.env.production

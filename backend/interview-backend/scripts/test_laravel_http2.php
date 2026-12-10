@@ -6,8 +6,6 @@ $app->make('Illuminate\Contracts\Console\Kernel')->bootstrap();
 use Illuminate\Support\Facades\Http;
 
 $geminiKey = env('GEMINI_API_KEY');
-$temperature = (float) env('GEMINI_TEMPERATURE', 0);
-
 $question = "Explain the concept of Virtual DOM in React and how reconciliation works.";
 $skill = "React";
 $answer = "The Virtual DOM is a lightweight JavaScript representation of the actual DOM. When state changes, React creates a new Virtual DOM tree and compares it with the previous one using a diffing algorithm called reconciliation.";
@@ -23,16 +21,13 @@ $payload = [
         'parts' => [[
             'text' => $prompt
         ]]
-    ]],
-    'generationConfig' => [
-        'temperature' => $temperature,
-    ]
+    ]]
 ];
 
 // Use the correct model name that exists in v1beta
-$url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={$geminiKey}";
+$url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={$geminiKey}";
 
-echo "Testing Laravel HTTP client with CORRECT model name (gemini-2.5-flash)..." . PHP_EOL;
+echo "Testing Laravel HTTP client with model gemini-3.5-flash-lite..." . PHP_EOL;
 echo "URL: $url" . PHP_EOL;
 echo PHP_EOL;
 

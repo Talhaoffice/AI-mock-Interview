@@ -98,15 +98,7 @@ $outputHeader = [
 ];
 fputcsv($outputHandle, $outputHeader);
 
-// Get the AnswerController instance (we'll use its private methods via reflection)
-$controller = app()->make(\App\Http\Controllers\AnswerController::class);
-
-// Use reflection to call private methods
-$reflection = new ReflectionClass($controller);
-$geminiMethod = $reflection->getMethod('scoreWithGemini');
-$geminiMethod->setAccessible(true);
-$heuristicMethod = $reflection->getMethod('scoreWithHeuristic');
-$heuristicMethod->setAccessible(true);
+$scorer = app()->make(\App\Services\AnswerScorer::class);
 
 $rowCount = 0;
 $errorCount = 0;
@@ -128,13 +120,13 @@ while (($row = fgetcsv($inputHandle)) !== false) {
 
     try {
         // Score with Gemini
-        $geminiResult = $geminiMethod->invoke($controller, $question, $skill, $answerText);
+        $geminiResult = $scorer->gemini($question, $skill, $answerText);
         $geminiScore = $geminiResult['score'];
         $geminiFeedback = $geminiResult['feedback'];
         $geminiFallbackUsed = $geminiResult['fallback_used'] ? 1 : 0;
 
         // Score with Heuristic
-        $heuristicResult = $heuristicMethod->invoke($controller, $question, $skill, $answerText);
+        $heuristicResult = $scorer->heuristic($question, $skill, $answerText);
         $heuristicScore = $heuristicResult['score'];
         $heuristicFeedback = $heuristicResult['feedback'];
 

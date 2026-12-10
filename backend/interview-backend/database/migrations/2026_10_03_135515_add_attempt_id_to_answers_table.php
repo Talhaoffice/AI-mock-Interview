@@ -8,15 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('answers', function (Blueprint $table) {
-            $table->unsignedBigInteger('attempt_id')->nullable();
-        });
+        // The initial answers migration already includes this column in fresh
+        // installs. Keep this migration safe for both historical schemas.
+        if (!Schema::hasColumn('answers', 'attempt_id')) {
+            Schema::table('answers', function (Blueprint $table) {
+                $table->unsignedBigInteger('attempt_id')->nullable();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('answers', function (Blueprint $table) {
-            $table->dropColumn('attempt_id');
-        });
+        if (Schema::hasColumn('answers', 'attempt_id')) {
+            Schema::table('answers', function (Blueprint $table) {
+                $table->dropColumn('attempt_id');
+            });
+        }
     }
 };

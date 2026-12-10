@@ -14,3 +14,13 @@ This folder contains the data and scripts for the thesis: **"The Fluency Trap: C
    ```
 
 The script will output the exact statistical figures used in Chapter 4 of the thesis.
+
+### Additional scorer baselines and agreement tables
+To prepare the constant-score baseline, word-count-only linear baseline, and per-rater ±1 table from the completed scoring workbook, run:
+
+```bash
+pip install openpyxl
+python add_analysis_tables.py --source-workbook "path/to/Two_Rater_Scoring_Workbook_Corrected_v2.xlsx"
+```
+
+The script uses the existing 138 matched responses and word counts. It writes `outputs/Scorer_Analysis_Additions.xlsx` with the two tables and row-level calculation detail, plus `outputs/extended_analysis_data.csv` for reproducibility. The word-count regression is fit and evaluated on the same 138 responses, so its MAE is in-sample.

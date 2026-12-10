@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('answers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('question_id')->constrained()->onDelete('cascade');
-            $table->unsignedBigInteger('attempt_id')->nullable();
             $table->string('user_role')->nullable()->default('user');
             $table->text('answer');
             $table->integer('score')->default(0);

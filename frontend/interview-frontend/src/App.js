@@ -5,9 +5,13 @@ import Interview from "./pages/Interview";
 import Result from "./pages/Result";
 import Admin from "./pages/Admin";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ResearchScorer from "./pages/ResearchScorer";
+import ResearchAnalysis from "./pages/ResearchAnalysis";
+import { ThemeProvider } from "./components/ThemeProvider";
 
 function App() {
   return (
+    <ThemeProvider>
     <Router>
       <Routes>
         <Route path="/" element={<Login />} />
@@ -47,8 +51,12 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route path="/research" element={<ProtectedRoute adminOnly={true}><ResearchScorer /></ProtectedRoute>} />
+        <Route path="/research/analysis" element={<ProtectedRoute adminOnly={true}><ResearchAnalysis /></ProtectedRoute>} />
       </Routes>
     </Router>
+    </ThemeProvider>
   );
 }
 

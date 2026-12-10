@@ -5,6 +5,7 @@ use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\AnswerController;
 use App\Http\Controllers\ResumeController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ResearchScoreController;
 
 Route::get('/test', function () {
     return response()->json([
@@ -30,3 +31,7 @@ Route::get('/results', [AnswerController::class, 'result']);
 
 // Resume Parsing
 Route::post('/upload-resume', [ResumeController::class, 'upload']);
+
+// Research scoring (no database writes)
+Route::post('/research/score-one', [ResearchScoreController::class, 'scoreOne']);
+Route::post('/research/test-key', [ResearchScoreController::class, 'testKey']);

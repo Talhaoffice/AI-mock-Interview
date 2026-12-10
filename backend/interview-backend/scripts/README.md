@@ -1,7 +1,7 @@
 # Batch Evaluation Scripts
 
 This directory contains tools for comparing the two scoring paths in the AI Mock Interview platform:
-1. **Gemini 1.5 Flash** (when `GEMINI_API_KEY` is configured)
+1. **Gemini 3.5 Flash-Lite** (when `GEMINI_API_KEY` is configured)
 2. **Offline Heuristic Fallback** (always available)
 
 ## Files
@@ -63,29 +63,30 @@ The output CSV contains the original columns plus scoring results from both path
 
 ### `GEMINI_API_KEY` (Optional)
 - **Default**: Empty (not set)
-- **Purpose**: Enables the Gemini 1.5 Flash scoring path
+- **Purpose**: Enables the configured Gemini scoring path (defaults to `gemini-3.5-flash-lite`)
 - **Source**: Get a free key at [Google AI Studio](https://aistudio.google.com/app/apikey)
 - **Behavior**: If not set or empty, all rows will have `gemini_fallback_used=1` and heuristic scores only
+
+### `GEMINI_MODEL` (Optional)
+- **Default**: `gemini-3.5-flash-lite`
+- **Purpose**: Selects the Gemini model used by the scorer and batch runner
 
 ### `GEMINI_TEMPERATURE` (Optional)
 - **Default**: `0`
 - **Range**: `0.0` to `2.0`
 - **Purpose**: Controls randomness in Gemini responses for reproducible experiments
-- **Recommendation**: Set to `0` for deterministic, reproducible scoring in research studies
-- **Behavior**: Passed to Gemini's `generationConfig.temperature` parameter
+- **Behavior**: Passed to Gemini's `generationConfig.temperature` for models that accept a custom temperature. It is omitted for `gemini-3.5-flash-lite`.
 
 Example `.env` configuration:
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TEMPERATURE=0
 ```
 
-## Determinism / Reproducibility
+## Reproducibility
 
-To ensure identical scores across runs:
-1. Set `GEMINI_TEMPERATURE=0` in your `.env` file
-2. The heuristic path is already fully deterministic
-3. Re-running the script with the same input and `GEMINI_TEMPERATURE=0` should produce identical `gemini_score` values
+The heuristic path is deterministic. `gemini-3.5-flash-lite` does not receive a custom temperature value, so repeated Gemini calls may return different scores even when `GEMINI_TEMPERATURE=0` is set. The reference-key batch records five runs and their score variance to make that variability measurable.
 
 ## Interpreting Results
 
